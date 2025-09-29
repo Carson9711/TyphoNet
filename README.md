@@ -8,38 +8,15 @@ A comprehensive real-time emergency dashboard for Hong Kong that aggregates typh
 - Real-time typhoon signal status (T1/T3/T8/T10)
 - Wind speed & direction monitoring
 - Rainfall intensity by district
-- 6-hour & 12-hour forecast tracking
+- Forecast tracking
 
 ### 🚇 Public Transport Status
 - MTR line status with closed stations
 - Bus services (KMB, Citybus, NWFB, minibus)
 - Ferry route status
-- Location-based nearby transport finder
-- Bus route search functionality
 
-### 🛣️ Traffic & Roads
-- Real-time traffic conditions by district
-- Road closures and landslide alerts
-- Latest traffic news (within 2 hours)
-- Color-coded congestion levels
-
-### ⚡ Infrastructure & Utilities
-- Power outage tracking (CLP & HK Electric)
-- Mobile network status
-- Emergency shelter availability
-- Capacity and occupancy monitoring
-
-### 🏪 Community Services
-- Open stores (7-Eleven, Circle K, supermarkets)
-- School and childcare closures
-- Hospital ED status and wait times
-- Restaurant service status
-
-### 🚨 Emergency Alerts
-- Flood warnings by district and street
-- Landslide alerts with severity levels
+### 🚨 Aviation Alerts
 - Aviation delays and cancellations
-- Marine warnings (small craft, gale, storm surge)
 
 ### 🤝 Service Requests
 - Submit transportation service requests
@@ -224,31 +201,8 @@ The dashboard is fully responsive and optimized for:
 - Bus route search across all operators
 - Ferry service status updates
 
-### Roads Tab
-- Traffic congestion with color coding:
-  - 🟢 **Green**: Smooth traffic
-  - 🟠 **Orange**: Mild congestion
-  - 🔴 **Red**: Congested
-  - 🟤 **Dark Crimson**: Highly congested
-- Real-time road closure alerts
-- Latest traffic news updates
-
-### Utilities Tab
-- Power outage tracking by area
-- Mobile network status monitoring
-- Emergency shelter availability
-
-### Services Tab
-- Store and supermarket status
-- School closure notifications
-- Hospital ED wait times
-- Restaurant service updates
-
 ### Alerts Tab
-- Interactive map with flood and landslide markers
-- Severity-based color coding
 - Aviation and marine warnings
-- Government announcements
 
 ### Requests Tab
 - Two-column layout (LinkedIn-style)
