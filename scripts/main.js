@@ -152,9 +152,10 @@ class EmergencyDashboard {
     }
 
     async fetchEmergencyData() {
-        // Fetch real HKO weather data and HK Airport data
+        // Fetch real HKO weather data, HK Airport data, and hospital data
         const hkoData = await this.fetchHKOWeatherData();
         const airportData = await this.fetchHKAirportData();
+        const hospitalData = await this.fetchHospitalData();
         
         return {
             queryTimestamp: new Date().toISOString(),
@@ -235,6 +236,12 @@ class EmergencyDashboard {
                     { flight: 'SQ101', airline: 'SQ', destination: 'Sydney', time: '17:30', status: 'Boarding', terminal: '1', gate: 'G22', aisle: 'B' }
                 ]
             },
+            hospitals: hospitalData || {
+                hkIsland: [],
+                kowloon: [],
+                newTerritories: [],
+                lastUpdate: new Date().toISOString()
+            },
             announcements: [
                 { title: 'Weather Warning Update', content: 'Strong winds expected in coastal areas. Take precautions.', time: new Date().toISOString() },
                 { title: 'Transport Service Notice', content: 'Some ferry services may be suspended due to weather conditions.', time: new Date().toISOString() }
@@ -248,6 +255,75 @@ class EmergencyDashboard {
                 }
             }
         };
+    }
+
+    async fetchHospitalData() {
+        try {
+            const response = await fetch('https://www.ha.org.hk/opendata/aed/aedwtdata-en.json');
+            if (!response.ok) throw new Error('Hospital API failed');
+            
+            const data = await response.json();
+            
+            const hospitalMapping = {
+                hkIsland: [
+                    'Pamela Youde Nethersole Eastern Hospital',
+                    'Queen Mary Hospital', 
+                    'Ruttonjee Hospital'
+                ],
+                kowloon: [
+                    'Caritas Medical Centre',
+                    'Kwong Wah Hospital',
+                    'Queen Elizabeth Hospital',
+                    'United Christian Hospital'
+                ],
+                newTerritories: [
+                    'Alice Ho Miu Ling Nethersole Hospital',
+                    'North District Hospital',
+                    'North Lantau Hospital',
+                    'Pok Oi Hospital',
+                    'Prince of Wales Hospital',
+                    'Princess Margaret Hospital',
+                    'St John Hospital',
+                    'Tin Shui Wai Hospital',
+                    'Tseung Kwan O Hospital',
+                    'Tuen Mun Hospital',
+                    'Yan Chai Hospital'
+                ]
+            };
+            
+            const result = { hkIsland: [], kowloon: [], newTerritories: [] };
+            
+            if (data.waitTime) {
+                data.waitTime.forEach(hospital => {
+                    const hospitalName = hospital.hospName;
+                    const waitTime = hospital.topWait || 'N/A';
+                    
+                    if (hospitalMapping.hkIsland.includes(hospitalName)) {
+                        result.hkIsland.push({ name: hospitalName, waitTime });
+                    } else if (hospitalMapping.kowloon.includes(hospitalName)) {
+                        result.kowloon.push({ name: hospitalName, waitTime });
+                    } else if (hospitalMapping.newTerritories.includes(hospitalName)) {
+                        result.newTerritories.push({ name: hospitalName, waitTime });
+                    }
+                });
+            }
+            
+            const sortByWaitTime = (a, b) => {
+                const aTime = a.waitTime === 'N/A' ? 999 : parseInt(a.waitTime) || 999;
+                const bTime = b.waitTime === 'N/A' ? 999 : parseInt(b.waitTime) || 999;
+                return aTime - bTime;
+            };
+            
+            result.hkIsland.sort(sortByWaitTime);
+            result.kowloon.sort(sortByWaitTime);
+            result.newTerritories.sort(sortByWaitTime);
+            
+            return result;
+            
+        } catch (error) {
+            console.error('Hospital API error:', error);
+            return null;
+        }
     }
 
     async fetchHKAirportData() {
@@ -403,6 +479,7 @@ class EmergencyDashboard {
         this.updateWeatherTab();
         this.updateTransportTab();
         this.updateAlertsTab();
+        this.updateEmergencyTab();
         this.updateRequestsTab();
         this.updateIncidentsTab();
     }
@@ -820,6 +897,59 @@ class EmergencyDashboard {
         if (aviationElement) {
             aviationElement.innerHTML = aviationHtml;
         }
+    }
+
+    updateEmergencyTab() {
+        if (!this.data || !this.data.hospitals) return;
+        
+        const { hospitals } = this.data;
+        
+        const sortByWaitTime = (a, b) => {
+            const aTime = parseInt(a.waitTime) || 999;
+            const bTime = parseInt(b.waitTime) || 999;
+            return aTime - bTime;
+        };
+        
+        const getWaitTimeClass = (waitTimeText) => {
+            if (waitTimeText === 'Around 1 hour' || waitTimeText === 'Over 1 hour') return 'wait-green';
+            if (waitTimeText === 'Over 2 hours' || waitTimeText === 'Over 3 hours') return 'wait-orange';
+            if (waitTimeText === 'Over 4 hours' || waitTimeText === 'Over 5 hours') return 'wait-red';
+            return 'wait-crimson';
+        };
+        
+        // Hong Kong Island Hospitals
+        const hkIslandHtml = [...hospitals.hkIsland]
+            .sort(sortByWaitTime)
+            .map(hospital => `
+                <div class="hospital-item">
+                    <span class="hospital-name">${hospital.name}</span>
+                    <span class="wait-time ${getWaitTimeClass(hospital.waitTime)}">${hospital.waitTime}</span>
+                </div>
+            `).join('') || '<div>No data available</div>';
+        
+        // Kowloon Hospitals
+        const kowloonHtml = [...hospitals.kowloon]
+            .sort(sortByWaitTime)
+            .map(hospital => `
+                <div class="hospital-item">
+                    <span class="hospital-name">${hospital.name}</span>
+                    <span class="wait-time ${getWaitTimeClass(hospital.waitTime)}">${hospital.waitTime}</span>
+                </div>
+            `).join('') || '<div>No data available</div>';
+        
+        // New Territories Hospitals
+        const newTerritoriesHtml = [...hospitals.newTerritories]
+            .sort(sortByWaitTime)
+            .map(hospital => `
+                <div class="hospital-item">
+                    <span class="hospital-name">${hospital.name}</span>
+                    <span class="wait-time ${getWaitTimeClass(hospital.waitTime)}">${hospital.waitTime}</span>
+                </div>
+            `).join('') || '<div>No data available</div>';
+        
+        document.getElementById('hkIslandHospitals').innerHTML = hkIslandHtml;
+        document.getElementById('kowloonHospitals').innerHTML = kowloonHtml;
+        document.getElementById('newTerritoriesHospitals').innerHTML = newTerritoriesHtml;
     }
 
     updateRequestsTab() {

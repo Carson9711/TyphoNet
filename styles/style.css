@@ -591,6 +591,59 @@ button[type="submit"]:hover {
 .hidden { display: none; }
 .visible { display: block; }
 
+/* Hospital Items */
+.hospital-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    background: #f8f9fa;
+    transition: background 0.2s ease;
+}
+
+.hospital-item:hover {
+    background: #e3f2fd;
+}
+
+.hospital-name {
+    font-weight: 500;
+    color: #333;
+    flex: 1;
+    margin-right: 1rem;
+}
+
+.wait-time {
+    font-weight: 600;
+    color: #2a5298;
+    background: #e3f2fd;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+}
+
+.wait-green {
+    background: #d4edda !important;
+    color: #155724 !important;
+}
+
+.wait-orange {
+    background: #fff3cd !important;
+    color: #856404 !important;
+}
+
+.wait-red {
+    background: #f8d7da !important;
+    color: #721c24 !important;
+}
+
+.wait-crimson {
+    background: #dc143c !important;
+    color: white !important;
+}
+
 /* Animation Classes */
 .fade-in {
     animation: fadeIn 0.5s ease-in;
