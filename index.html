@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HK Typhoon & Emergency Info</title>
+    <link rel="stylesheet" href="styles/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+    <!-- Header with Typhoon Signal Badge -->
+    <header class="header">
+        <div class="container">
+            <h1>🌀 TyphoNet</h1>
+            <div class="signal-badge" id="signalBadge">
+                <span id="signalLevel">--</span>
+                <span id="signalText">Loading...</span>
+            </div>
+            <div class="last-update">Last Updated: <span id="lastUpdate">--</span></div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+        <div class="container">
+            <button class="tab-btn active" data-tab="weather">Weather</button>
+            <button class="tab-btn" data-tab="incidents">Incidents</button>
+            <button class="tab-btn" data-tab="transport">Transport</button>
+
+
+            <button class="tab-btn" data-tab="alerts">Aviation</button>
+            <button class="tab-btn" data-tab="requests">Requests</button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Weather Tab -->
+            <div class="tab-content active" id="weather">
+                <!-- Current Conditions Banner -->
+                <div class="current-conditions-banner">
+                    <div class="conditions-grid">
+                        <div class="condition-item">
+                            <span class="condition-label">Wind</span>
+                            <span class="condition-value"><span id="windSpeed">--</span> km/h <span id="windDirection">--</span></span>
+                        </div>
+                        <div class="condition-item">
+                            <span class="condition-label">Rainfall</span>
+                            <span class="condition-value"><span id="rainfall">--</span> mm/h</span>
+                        </div>
+                        <div class="condition-item">
+                            <span class="condition-label">Temperature</span>
+                            <span class="condition-value" id="temperature">--</span>
+                        </div>
+                        <div class="condition-item">
+                            <span class="condition-label">Humidity</span>
+                            <span class="condition-value" id="humidity">--</span>
+                        </div>
+                    </div>
+                    <div class="general-situation">
+                        <div class="general-situation-label">General Situation</div>
+                        <div class="general-situation-text" id="generalSituation">Loading general situation...</div>
+                    </div>
+                </div>
+                
+                <!-- Weather Cards -->
+                <div class="grid">
+                    <div class="card">
+                        <h3>Weather Forecast</h3>
+                        <div id="weatherForecast">Loading forecast...</div>
+                    </div>
+                    <div class="card">
+                        <h3>Tropical Cyclone Info and Active Weather Warnings</h3>
+                        <div id="tropicalCycloneInfo">Loading cyclone info...</div>
+                    </div>
+                    <div class="card">
+                        <h3>Rainfall by Station</h3>
+                        <div id="rainfallStations">Loading rainfall data...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transport Tab -->
+            <div class="tab-content" id="transport">
+                <div class="location-section">
+                    <button id="getLocationBtn" class="location-btn">📍 Get My Location</button>
+                    <div id="locationStatus"></div>
+                </div>
+                <div class="grid">
+                    <div class="card">
+                        <h3>MTR Status</h3>
+                        <div id="mtrStatus">Loading...</div>
+                    </div>
+                    <div class="card">
+                        <h3>Bus Services</h3>
+                        <div class="search-box">
+                            <input type="text" id="busSearch" placeholder="Search bus route (e.g., 1A, 104)">
+                        </div>
+                        <div id="busStatus">Loading...</div>
+                    </div>
+                    <div class="card">
+                        <h3>Ferry Services</h3>
+                        <div id="ferryStatus">Loading...</div>
+                    </div>
+
+                </div>
+            </div>
+
+
+
+
+
+            <!-- Alerts Tab -->
+            <div class="tab-content" id="alerts">
+                <div class="grid">
+                    <div class="card">
+                        <h3>Aviation</h3>
+                        <div id="aviationMarine">Loading...</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Service Requests Tab -->
+            <div class="tab-content" id="requests">
+                <div class="two-column-layout">
+                    <div class="left-column">
+                        <div class="card">
+                            <h3>Submit Service Request</h3>
+                            <form id="serviceRequestForm">
+                                <select id="serviceType" required>
+                                    <option value="">Select Service Type</option>
+                                    <option value="volunteer">Volunteer Ride</option>
+                                    <option value="paid">Paid Ride</option>
+                                    <option value="delivery">Delivery Service</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <input type="text" id="fromWhere" placeholder="From" required>
+                                <input type="text" id="destination" placeholder="Destination" required>
+                                <input type="text" id="contactInfo" placeholder="Contact Information" required>
+                                <textarea id="requestDetails" placeholder="Additional details..."></textarea>
+                                <button type="submit">Submit Request</button>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <h3>All Requests</h3>
+                            <div id="requestsList" class="requests-list">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="right-column">
+                        <div class="card">
+                            <h3>Request Details</h3>
+                            <div id="requestDetails" class="request-details">
+                                Select a request to view details
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incidents Tab -->
+            <div class="tab-content" id="incidents">
+                <div class="two-column-layout">
+                    <div class="left-column">
+                        <div class="card">
+                            <h3>Report Incident</h3>
+                            <form id="incidentForm">
+                                <select id="incidentType" required>
+                                    <option value="">Select Incident Type</option>
+                                    <option value="fallen-tree">Fallen Tree</option>
+                                    <option value="flooding">Flooding</option>
+                                    <option value="landslide">Landslide</option>
+                                    <option value="road-damage">Road Damage</option>
+                                    <option value="power-outage">Power Outage</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <select id="district" required>
+                                    <option value="">Select District</option>
+                                    <option value="central-western">Central and Western</option>
+                                    <option value="eastern">Eastern</option>
+                                    <option value="southern">Southern</option>
+                                    <option value="wan-chai">Wan Chai</option>
+                                    <option value="sham-shui-po">Sham Shui Po</option>
+                                    <option value="kowloon-city">Kowloon City</option>
+                                    <option value="kwun-tong">Kwun Tong</option>
+                                    <option value="wong-tai-sin">Wong Tai Sin</option>
+                                    <option value="yau-tsim-mong">Yau Tsim Mong</option>
+                                    <option value="islands">Islands</option>
+                                    <option value="kwai-tsing">Kwai Tsing</option>
+                                    <option value="north">North</option>
+                                    <option value="sai-kung">Sai Kung</option>
+                                    <option value="sha-tin">Sha Tin</option>
+                                    <option value="tai-po">Tai Po</option>
+                                    <option value="tsuen-wan">Tsuen Wan</option>
+                                    <option value="tuen-mun">Tuen Mun</option>
+                                    <option value="yuen-long">Yuen Long</option>
+                                </select>
+                                <input type="text" id="address" placeholder="Road/Address" required>
+                                <textarea id="incidentDescription" placeholder="Description" required></textarea>
+                                <input type="file" id="incidentPhoto" accept="image/*" multiple>
+                                <button type="submit">Report Incident</button>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <h3>District Overview</h3>
+                            <div id="districtOverview" class="district-grid">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="right-column">
+                        <div class="card">
+                            <h3>HK Incident Map</h3>
+                            <div id="incidentMap"></div>
+                        </div>
+                        <div class="card">
+                            <h3>District Incidents</h3>
+                            <div id="districtIncidents">Select a district to view incidents</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Loading emergency data...</p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="scripts/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "name": "hk-emergency-dashboard",
+  "version": "1.0.0",
+  "description": "Hong Kong Typhoon & Emergency Info Aggregator - Real-time emergency dashboard",
+  "main": "index.html",
+  "scripts": {
+    "start": "http-server -p 8080 -c-1",
+    "dev": "http-server -p 8080 -c-1 -o",
+    "build": "echo 'Static site - no build required'",
+    "deploy": "echo 'Deploy to your preferred hosting service'"
+  },
+  "keywords": [
+    "hong-kong",
+    "typhoon",
+    "emergency",
+    "dashboard",
+    "weather",
+    "transport",
+    "real-time"
+  ],
+  "author": "Emergency Dashboard Team",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/hk-emergency-dashboard.git"
+  },
+  "homepage": "https://yourusername.github.io/hk-emergency-dashboard",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
