@@ -440,19 +440,7 @@ class EmergencyDashboard {
                 rainstormReminder: flw?.rainstormReminder || [],
                 specialWxTips: flw?.specialWxTips || [],
                 tcmessage: flw?.tcmessage || [],
-                warningsSummary: {
-                    WFIRE: warnsum?.WFIRE || null,
-                    WFROST: warnsum?.WFROST || null,
-                    WHOT: warnsum?.WHOT || null,
-                    WCOLD: warnsum?.WCOLD || null,
-                    WMSGNL: warnsum?.WMSGNL || null,
-                    WRAIN: warnsum?.WRAIN || null,
-                    WFNTSA: warnsum?.WFNTSA || null,
-                    WL: warnsum?.WL || null,
-                    WTCSGNL: warnsum?.WTCSGNL || null,
-                    WTMW: warnsum?.WTMW || null,
-                    WTS: warnsum?.WTS || null
-                },
+                warningsSummary: warnsum || {},
                 forecast: {
                     generalSituation: flw?.generalSituation || 'No general situation available',
                     tcInfo: flw?.tcInfo || 'No tropical cyclone information',
@@ -503,6 +491,9 @@ class EmergencyDashboard {
         }
         
         document.getElementById('signalText').textContent = signalText;
+        
+        // Display active weather warning icons in header
+        this.displayWeatherWarningIcons(typhoon.warningsSummary);
         
         // Set badge color based on highest priority warning
         if (typhoon.warningsSummary?.WTCSGNL) {
@@ -623,8 +614,19 @@ class EmergencyDashboard {
                         WTMW: 'Tsunami Warning',
                         WTS: 'Thunderstorm Warning'
                     };
+                    const warningIconMap = {
+                        TC1: './images/TC1.gif', TC3: './images/TC3.gif', TC8NE: './images/TC8NE.gif',
+                        TC8NW: './images/TC8NW.gif', TC8SE: './images/TC8SE.gif', TC8SW: './images/TC8SW.gif',
+                        TC9: './images/TC9.gif', TC10: './images/TC10.gif', WRAINA: './images/WRAINA.gif',
+                        WRAINR: './images/WRAINR.gif', WRAINB: './images/WRAINB.gif', WFIRER: './images/WFIRER.gif',
+                        WFIREY: './images/WFIREY.gif', WFROST: './images/WFROST.gif', WHOT: './images/WHOT.gif',
+                        WCOLD: './images/WCOLD.gif', WMSGNL: './images/WMSGNL.gif', WL: './images/WL.gif',
+                        WFNTSA: './images/WFNTSA.gif', WTMW: './images/WTMW.gif', WTS: './images/ts.gif'
+                    };
+                    const iconSrc = warning.code && warningIconMap[warning.code];
+                    const iconHtml = iconSrc ? `<img src="${iconSrc}" style="width:24px;height:24px;vertical-align:middle;margin-right:8px;">` : '';
                     tcHtml += `<div class="warning-item">`;
-                    tcHtml += `<strong>${warningNames[key] || key}:</strong> ${warning.name || warning.code || warning}<br>`;
+                    tcHtml += `${iconHtml}<strong>${warningNames[key] || key}:</strong> ${warning.name || warning.code || warning}<br>`;
                     if (warning.actionCode) tcHtml += `Action: ${warning.actionCode}<br>`;
                     if (warning.issueTime) tcHtml += `Issued: ${new Date(warning.issueTime).toLocaleString()}<br>`;
                     if (warning.expireTime) tcHtml += `Expires: ${new Date(warning.expireTime).toLocaleString()}<br>`;
@@ -1256,6 +1258,58 @@ class EmergencyDashboard {
         setTimeout(() => {
             document.getElementById('loadingOverlay').style.display = 'none';
         }, 1000);
+    }
+
+    displayWeatherWarningIcons(warningsSummary) {
+        const warningIconsContainer = document.getElementById('warningIcons') || this.createWarningIconsContainer();
+        
+        const warningIconMap = {
+            TC1: './images/TC1.gif',
+            TC3: './images/TC3.gif',
+            TC8NE: './images/TC8NE.gif',
+            TC8NW: './images/TC8NW.gif',
+            TC8SE: './images/TC8SE.gif',
+            TC8SW: './images/TC8SW.gif',
+            TC9: './images/TC9.gif',
+            TC10: './images/TC10.gif',
+            WRAINA: './images/WRAINA.gif',
+            WRAINR: './images/WRAINR.gif',
+            WRAINB: './images/WRAINB.gif',
+            WFIRER: './images/WFIRER.gif',
+            WFIREY: './images/WFIREY.gif',
+            WFROST: './images/WFROST.gif',
+            WHOT: './images/WHOT.gif',
+            WCOLD: './images/WCOLD.gif',
+            WMSGNL: './images/WMSGNL.gif',
+            WL: './images/WL.gif',
+            WFNTSA: './images/WFNTSA.gif',
+            WTMW: './images/WTMW.gif',
+            WTS: './images/ts.gif'
+        };
+        
+        let iconsHtml = '';
+        if (warningsSummary) {
+            Object.entries(warningsSummary).forEach(([key, warning]) => {
+                if (warning && warning.code && warningIconMap[warning.code]) {
+                    const iconSrc = warningIconMap[warning.code];
+                    const warningName = warning.name || key;
+                    iconsHtml += `<img src="${iconSrc}" alt="${warningName}" title="${warningName}" style="width: 32px; height: 32px; margin: 0 4px;">`;
+                }
+            });
+        }
+        
+        warningIconsContainer.innerHTML = iconsHtml;
+    }
+    
+    createWarningIconsContainer() {
+        const container = document.createElement('div');
+        container.id = 'warningIcons';
+        container.style.cssText = 'display: flex; align-items: center; justify-content: center; margin-top: 0.5rem; flex-wrap: wrap;';
+        const signalBadge = document.querySelector('.signal-badge');
+        if (signalBadge && signalBadge.parentNode) {
+            signalBadge.parentNode.insertBefore(container, signalBadge.nextSibling);
+        }
+        return container;
     }
 
     showError(message) {
