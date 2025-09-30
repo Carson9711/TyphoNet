@@ -152,9 +152,10 @@ class EmergencyDashboard {
     }
 
     async fetchEmergencyData() {
-        // Fetch real HKO weather data and HK Airport data
+        // Fetch real HKO weather data, HK Airport data, and hospital data
         const hkoData = await this.fetchHKOWeatherData();
         const airportData = await this.fetchHKAirportData();
+        const hospitalData = await this.fetchHospitalData();
         
         return {
             queryTimestamp: new Date().toISOString(),
@@ -235,6 +236,12 @@ class EmergencyDashboard {
                     { flight: 'SQ101', airline: 'SQ', destination: 'Sydney', time: '17:30', status: 'Boarding', terminal: '1', gate: 'G22', aisle: 'B' }
                 ]
             },
+            hospitals: hospitalData || {
+                hkIsland: [],
+                kowloon: [],
+                newTerritories: [],
+                lastUpdate: new Date().toISOString()
+            },
             announcements: [
                 { title: 'Weather Warning Update', content: 'Strong winds expected in coastal areas. Take precautions.', time: new Date().toISOString() },
                 { title: 'Transport Service Notice', content: 'Some ferry services may be suspended due to weather conditions.', time: new Date().toISOString() }
@@ -248,6 +255,75 @@ class EmergencyDashboard {
                 }
             }
         };
+    }
+
+    async fetchHospitalData() {
+        try {
+            const response = await fetch('https://www.ha.org.hk/opendata/aed/aedwtdata-en.json');
+            if (!response.ok) throw new Error('Hospital API failed');
+            
+            const data = await response.json();
+            
+            const hospitalMapping = {
+                hkIsland: [
+                    'Pamela Youde Nethersole Eastern Hospital',
+                    'Queen Mary Hospital', 
+                    'Ruttonjee Hospital'
+                ],
+                kowloon: [
+                    'Caritas Medical Centre',
+                    'Kwong Wah Hospital',
+                    'Queen Elizabeth Hospital',
+                    'United Christian Hospital'
+                ],
+                newTerritories: [
+                    'Alice Ho Miu Ling Nethersole Hospital',
+                    'North District Hospital',
+                    'North Lantau Hospital',
+                    'Pok Oi Hospital',
+                    'Prince of Wales Hospital',
+                    'Princess Margaret Hospital',
+                    'St John Hospital',
+                    'Tin Shui Wai Hospital',
+                    'Tseung Kwan O Hospital',
+                    'Tuen Mun Hospital',
+                    'Yan Chai Hospital'
+                ]
+            };
+            
+            const result = { hkIsland: [], kowloon: [], newTerritories: [] };
+            
+            if (data.waitTime) {
+                data.waitTime.forEach(hospital => {
+                    const hospitalName = hospital.hospName;
+                    const waitTime = hospital.topWait || 'N/A';
+                    
+                    if (hospitalMapping.hkIsland.includes(hospitalName)) {
+                        result.hkIsland.push({ name: hospitalName, waitTime });
+                    } else if (hospitalMapping.kowloon.includes(hospitalName)) {
+                        result.kowloon.push({ name: hospitalName, waitTime });
+                    } else if (hospitalMapping.newTerritories.includes(hospitalName)) {
+                        result.newTerritories.push({ name: hospitalName, waitTime });
+                    }
+                });
+            }
+            
+            const sortByWaitTime = (a, b) => {
+                const aTime = a.waitTime === 'N/A' ? 999 : parseInt(a.waitTime) || 999;
+                const bTime = b.waitTime === 'N/A' ? 999 : parseInt(b.waitTime) || 999;
+                return aTime - bTime;
+            };
+            
+            result.hkIsland.sort(sortByWaitTime);
+            result.kowloon.sort(sortByWaitTime);
+            result.newTerritories.sort(sortByWaitTime);
+            
+            return result;
+            
+        } catch (error) {
+            console.error('Hospital API error:', error);
+            return null;
+        }
     }
 
     async fetchHKAirportData() {
@@ -364,19 +440,7 @@ class EmergencyDashboard {
                 rainstormReminder: flw?.rainstormReminder || [],
                 specialWxTips: flw?.specialWxTips || [],
                 tcmessage: flw?.tcmessage || [],
-                warningsSummary: {
-                    WFIRE: warnsum?.WFIRE || null,
-                    WFROST: warnsum?.WFROST || null,
-                    WHOT: warnsum?.WHOT || null,
-                    WCOLD: warnsum?.WCOLD || null,
-                    WMSGNL: warnsum?.WMSGNL || null,
-                    WRAIN: warnsum?.WRAIN || null,
-                    WFNTSA: warnsum?.WFNTSA || null,
-                    WL: warnsum?.WL || null,
-                    WTCSGNL: warnsum?.WTCSGNL || null,
-                    WTMW: warnsum?.WTMW || null,
-                    WTS: warnsum?.WTS || null
-                },
+                warningsSummary: warnsum || {},
                 forecast: {
                     generalSituation: flw?.generalSituation || 'No general situation available',
                     tcInfo: flw?.tcInfo || 'No tropical cyclone information',
@@ -403,6 +467,7 @@ class EmergencyDashboard {
         this.updateWeatherTab();
         this.updateTransportTab();
         this.updateAlertsTab();
+        this.updateEmergencyTab();
         this.updateRequestsTab();
         this.updateIncidentsTab();
     }
@@ -426,6 +491,9 @@ class EmergencyDashboard {
         }
         
         document.getElementById('signalText').textContent = signalText;
+        
+        // Display active weather warning icons in header
+        this.displayWeatherWarningIcons(typhoon.warningsSummary);
         
         // Set badge color based on highest priority warning
         if (typhoon.warningsSummary?.WTCSGNL) {
@@ -546,8 +614,19 @@ class EmergencyDashboard {
                         WTMW: 'Tsunami Warning',
                         WTS: 'Thunderstorm Warning'
                     };
+                    const warningIconMap = {
+                        TC1: './images/TC1.gif', TC3: './images/TC3.gif', TC8NE: './images/TC8NE.gif',
+                        TC8NW: './images/TC8NW.gif', TC8SE: './images/TC8SE.gif', TC8SW: './images/TC8SW.gif',
+                        TC9: './images/TC9.gif', TC10: './images/TC10.gif', WRAINA: './images/WRAINA.gif',
+                        WRAINR: './images/WRAINR.gif', WRAINB: './images/WRAINB.gif', WFIRER: './images/WFIRER.gif',
+                        WFIREY: './images/WFIREY.gif', WFROST: './images/WFROST.gif', WHOT: './images/WHOT.gif',
+                        WCOLD: './images/WCOLD.gif', WMSGNL: './images/WMSGNL.gif', WL: './images/WL.gif',
+                        WFNTSA: './images/WFNTSA.gif', WTMW: './images/WTMW.gif', WTS: './images/ts.gif'
+                    };
+                    const iconSrc = warning.code && warningIconMap[warning.code];
+                    const iconHtml = iconSrc ? `<img src="${iconSrc}" style="width:24px;height:24px;vertical-align:middle;margin-right:8px;">` : '';
                     tcHtml += `<div class="warning-item">`;
-                    tcHtml += `<strong>${warningNames[key] || key}:</strong> ${warning.name || warning.code || warning}<br>`;
+                    tcHtml += `${iconHtml}<strong>${warningNames[key] || key}:</strong> ${warning.name || warning.code || warning}<br>`;
                     if (warning.actionCode) tcHtml += `Action: ${warning.actionCode}<br>`;
                     if (warning.issueTime) tcHtml += `Issued: ${new Date(warning.issueTime).toLocaleString()}<br>`;
                     if (warning.expireTime) tcHtml += `Expires: ${new Date(warning.expireTime).toLocaleString()}<br>`;
@@ -820,6 +899,59 @@ class EmergencyDashboard {
         if (aviationElement) {
             aviationElement.innerHTML = aviationHtml;
         }
+    }
+
+    updateEmergencyTab() {
+        if (!this.data || !this.data.hospitals) return;
+        
+        const { hospitals } = this.data;
+        
+        const sortByWaitTime = (a, b) => {
+            const aTime = parseInt(a.waitTime) || 999;
+            const bTime = parseInt(b.waitTime) || 999;
+            return aTime - bTime;
+        };
+        
+        const getWaitTimeClass = (waitTimeText) => {
+            if (waitTimeText === 'Around 1 hour' || waitTimeText === 'Over 1 hour') return 'wait-green';
+            if (waitTimeText === 'Over 2 hours' || waitTimeText === 'Over 3 hours') return 'wait-orange';
+            if (waitTimeText === 'Over 4 hours' || waitTimeText === 'Over 5 hours') return 'wait-red';
+            return 'wait-crimson';
+        };
+        
+        // Hong Kong Island Hospitals
+        const hkIslandHtml = [...hospitals.hkIsland]
+            .sort(sortByWaitTime)
+            .map(hospital => `
+                <div class="hospital-item">
+                    <span class="hospital-name">${hospital.name}</span>
+                    <span class="wait-time ${getWaitTimeClass(hospital.waitTime)}">${hospital.waitTime}</span>
+                </div>
+            `).join('') || '<div>No data available</div>';
+        
+        // Kowloon Hospitals
+        const kowloonHtml = [...hospitals.kowloon]
+            .sort(sortByWaitTime)
+            .map(hospital => `
+                <div class="hospital-item">
+                    <span class="hospital-name">${hospital.name}</span>
+                    <span class="wait-time ${getWaitTimeClass(hospital.waitTime)}">${hospital.waitTime}</span>
+                </div>
+            `).join('') || '<div>No data available</div>';
+        
+        // New Territories Hospitals
+        const newTerritoriesHtml = [...hospitals.newTerritories]
+            .sort(sortByWaitTime)
+            .map(hospital => `
+                <div class="hospital-item">
+                    <span class="hospital-name">${hospital.name}</span>
+                    <span class="wait-time ${getWaitTimeClass(hospital.waitTime)}">${hospital.waitTime}</span>
+                </div>
+            `).join('') || '<div>No data available</div>';
+        
+        document.getElementById('hkIslandHospitals').innerHTML = hkIslandHtml;
+        document.getElementById('kowloonHospitals').innerHTML = kowloonHtml;
+        document.getElementById('newTerritoriesHospitals').innerHTML = newTerritoriesHtml;
     }
 
     updateRequestsTab() {
@@ -1126,6 +1258,58 @@ class EmergencyDashboard {
         setTimeout(() => {
             document.getElementById('loadingOverlay').style.display = 'none';
         }, 1000);
+    }
+
+    displayWeatherWarningIcons(warningsSummary) {
+        const warningIconsContainer = document.getElementById('warningIcons') || this.createWarningIconsContainer();
+        
+        const warningIconMap = {
+            TC1: './images/TC1.gif',
+            TC3: './images/TC3.gif',
+            TC8NE: './images/TC8NE.gif',
+            TC8NW: './images/TC8NW.gif',
+            TC8SE: './images/TC8SE.gif',
+            TC8SW: './images/TC8SW.gif',
+            TC9: './images/TC9.gif',
+            TC10: './images/TC10.gif',
+            WRAINA: './images/WRAINA.gif',
+            WRAINR: './images/WRAINR.gif',
+            WRAINB: './images/WRAINB.gif',
+            WFIRER: './images/WFIRER.gif',
+            WFIREY: './images/WFIREY.gif',
+            WFROST: './images/WFROST.gif',
+            WHOT: './images/WHOT.gif',
+            WCOLD: './images/WCOLD.gif',
+            WMSGNL: './images/WMSGNL.gif',
+            WL: './images/WL.gif',
+            WFNTSA: './images/WFNTSA.gif',
+            WTMW: './images/WTMW.gif',
+            WTS: './images/ts.gif'
+        };
+        
+        let iconsHtml = '';
+        if (warningsSummary) {
+            Object.entries(warningsSummary).forEach(([key, warning]) => {
+                if (warning && warning.code && warningIconMap[warning.code]) {
+                    const iconSrc = warningIconMap[warning.code];
+                    const warningName = warning.name || key;
+                    iconsHtml += `<img src="${iconSrc}" alt="${warningName}" title="${warningName}" style="width: 32px; height: 32px; margin: 0 4px;">`;
+                }
+            });
+        }
+        
+        warningIconsContainer.innerHTML = iconsHtml;
+    }
+    
+    createWarningIconsContainer() {
+        const container = document.createElement('div');
+        container.id = 'warningIcons';
+        container.style.cssText = 'display: flex; align-items: center; justify-content: center; margin-top: 0.5rem; flex-wrap: wrap;';
+        const signalBadge = document.querySelector('.signal-badge');
+        if (signalBadge && signalBadge.parentNode) {
+            signalBadge.parentNode.insertBefore(container, signalBadge.nextSibling);
+        }
+        return container;
     }
 
     showError(message) {
